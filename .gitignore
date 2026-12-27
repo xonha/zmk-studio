@@ -25,3 +25,6 @@ src/data
 *.sw?
 
 *storybook.log
+
+# Added by the unofficial plu.nz fork
+.wrangler

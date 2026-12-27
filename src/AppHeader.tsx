@@ -1,3 +1,4 @@
+// Modified from upstream ZMK Studio by the unofficial plu.nz fork.
 import {
   Button,
   Menu,
@@ -67,15 +68,16 @@ export const AppHeader = ({
   return (
     <header className="top-0 left-0 right-0 grid grid-cols-[1fr_auto_1fr] items-center justify-between h-10 max-w-full">
       <div className="flex px-3 items-center gap-1">
-        <img src="/zmk.svg" alt="ZMK Logo" className="h-8 rounded" />
-        <p>Studio</p>
+        <img src="/keycap.svg" alt="Keycap icon" className="h-8 rounded" />
+        <p>plu.nz keymap editor</p>
       </div>
       <GenericModal ref={showSettingsRef} className="max-w-[50vw]">
         <h2 className="my-2 text-lg">Restore Stock Settings</h2>
         <div>
           <p>
-            Settings reset will remove any customizations previously made in ZMK
-            Studio and restore the stock keymap
+            Settings reset will remove any customizations previously made with
+            this editor or the official ZMK Studio app and restore the stock
+            keymap
           </p>
           <p>Continue?</p>
           <div className="flex justify-end my-2 gap-3">

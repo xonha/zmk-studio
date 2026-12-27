@@ -1,3 +1,4 @@
+// Modified from upstream ZMK Studio by the unofficial plu.nz fork.
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react-swc";
 
@@ -27,12 +28,5 @@ export default defineConfig({
     minify: !process.env.TAURI_DEBUG ? "esbuild" : false,
     // produce sourcemaps for debug builds
     sourcemap: !!process.env.TAURI_DEBUG,
-    // include download page
-    rollupOptions: {
-      input: {
-        main: "./index.html",
-        download: "./download.html",
-      },
-    }
   },
 });

@@ -1,3 +1,4 @@
+// Modified from upstream ZMK Studio by the unofficial plu.nz fork.
 import { useContext, useMemo } from "react";
 
 import type { RpcTransport } from "@zmkfirmware/zmk-studio-ts-client/transport/index";
@@ -35,8 +36,8 @@ export const UnlockModal = ({}: UnlockModalProps) => {
     <GenericModal ref={dialog}>
       <h1 className="text-xl">Unlock To Continue</h1>
       <p>
-        For security reasons, your keyboard requires unlocking before using ZMK
-        Studio.
+        For security reasons, your keyboard requires unlocking before using this
+        editor.
       </p>
       <p>
         If studio unlocking hasn't been added to your keymap or a combo, see the{" "}

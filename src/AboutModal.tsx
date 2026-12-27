@@ -1,5 +1,7 @@
+// Modified from upstream ZMK Studio by the unofficial plu.nz fork.
 import React from "react";
 import { useModalRef } from "./misc/useModalRef";
+import { ForkNotice } from "./misc/ForkNotice";
 
 import cannonKeys from "./assets/cannonkeys.png";
 import cannonKeysDarkMode from "./assets/cannonkeys-dark-mode.png";
@@ -199,6 +201,7 @@ export const AboutModal = ({ open, onClose }: AboutModalProps) => {
           Close
         </button>
       </div>
+      <ForkNotice />
       <div>
         <p className="py-1 mr-2">
           ZMK Studio is made possible thanks to the generous donation of time

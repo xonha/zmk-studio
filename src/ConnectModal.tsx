@@ -1,3 +1,4 @@
+// Modified from upstream ZMK Studio by the unofficial plu.nz fork.
 import { useCallback, useEffect, useMemo, useState } from "react";
 
 import type { RpcTransport } from "@zmkfirmware/zmk-studio-ts-client/transport/index";
@@ -8,6 +9,7 @@ import { Key, ListBox, ListBoxItem, Selection } from "react-aria-components";
 import { useModalRef } from "./misc/useModalRef";
 import { ExternalLink } from "./misc/ExternalLink";
 import { GenericModal } from "./GenericModal";
+import { ForkNotice } from "./misc/ForkNotice";
 
 export type TransportFactory = {
   label: string;
@@ -227,7 +229,7 @@ function noTransportsOptionsPrompt() {
   return (
     <div className="m-4 flex flex-col gap-2">
       <p>
-        Your browser is not supported. ZMK Studio uses either{" "}
+        Your browser is not supported. This editor uses either{" "}
         <ExternalLink href="https://caniuse.com/web-serial">
           Web Serial
         </ExternalLink>{" "}
@@ -239,16 +241,15 @@ function noTransportsOptionsPrompt() {
       </p>
 
       <div>
-        <p>To use ZMK Studio, either:</p>
+        <p>To edit your keymap, either:</p>
         <ul className="list-disc list-inside">
           <li>
             Use a browser that supports the above web technologies, e.g.
             Chrome/Edge, or
           </li>
           <li>
-            Download our{" "}
-            <ExternalLink href="/download">
-              cross platform application
+            <ExternalLink href="https://zmk.studio/download">
+              Download the official ZMK Studio app
             </ExternalLink>
             .
           </li>
@@ -284,10 +285,11 @@ export const ConnectModal = ({
 
   return (
     <GenericModal ref={dialog} className="max-w-xl">
-      <h1 className="text-xl">Welcome to ZMK Studio</h1>
+      <h1 className="text-xl">Welcome to plu.nz keymap editor</h1>
       {haveTransports
         ? connectOptions(transports, onTransportCreated, open)
         : noTransportsOptionsPrompt()}
+      <ForkNotice />
     </GenericModal>
   );
 };
