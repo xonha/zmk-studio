@@ -6,12 +6,19 @@ import { call_rpc } from "./rpc/logging";
 
 import type { Notification } from "@zmkfirmware/zmk-studio-ts-client/studio";
 import { ConnectionState, ConnectionContext } from "./rpc/ConnectionContext";
-import { Dispatch, useCallback, useEffect, useState } from "react";
+import {
+  Dispatch,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { ConnectModal, TransportFactory } from "./ConnectModal";
 
 import type { RpcTransport } from "@zmkfirmware/zmk-studio-ts-client/transport/index";
 import { connect as gatt_connect } from "@zmkfirmware/zmk-studio-ts-client/transport/gatt";
-import { connect as serial_connect } from "@zmkfirmware/zmk-studio-ts-client/transport/serial";
+import { openPort, pickPort, useKnownPort } from "./serial";
 import {
   connect as tauri_ble_connect,
   list_devices as ble_list_devices,
@@ -44,7 +51,7 @@ declare global {
 }
 
 const TRANSPORTS: TransportFactory[] = [
-  navigator.serial && { label: "USB", connect: serial_connect },
+  navigator.serial && { label: "USB", connect: pickPort },
   ...(navigator.bluetooth && navigator.userAgent.indexOf("Linux") >= 0
     ? [{ label: "BLE", connect: gatt_connect }]
     : []),
@@ -133,9 +140,17 @@ async function connect(
   transport: RpcTransport,
   setConn: Dispatch<ConnectionState>,
   setConnectedDeviceName: Dispatch<string | undefined>,
-  signal: AbortSignal
+  abort: AbortController,
+  quiet: boolean
 ) {
+  const { signal } = abort;
   let conn = await create_rpc_connection(transport, { signal });
+
+  // Frees the port, so that it can be opened again.
+  const release = () => {
+    abort.abort("Connection ended");
+    transport.abortController.abort("Connection ended");
+  };
 
   let details = await Promise.race([
     call_rpc(conn, { core: { getDeviceInfo: true } })
@@ -148,17 +163,22 @@ async function connect(
   ]);
 
   if (!details) {
+    release();
     // TODO: Show a proper toast/alert not using `window.alert`
-    window.alert("Failed to connect to the chosen device");
+    if (!quiet) {
+      window.alert("Failed to connect to the chosen device");
+    }
     return;
   }
 
   listen_for_notifications(conn.notification_readable, signal)
     .then(() => {
+      release();
       setConnectedDeviceName(undefined);
       setConn({ conn: null });
     })
     .catch((_e) => {
+      release();
       setConnectedDeviceName(undefined);
       setConn({ conn: null });
     });
@@ -294,13 +314,46 @@ function App() {
     doDisconnect();
   }, [conn]);
 
+  const connectTo = useCallback((t: RpcTransport, quiet = false) => {
+    const ac = new AbortController();
+    setConnectionAbort(ac);
+    return connect(t, setConn, setConnectedDeviceName, ac, quiet);
+  }, []);
+
+  const busy = useRef(false);
+  const { known, refreshKnown } = useKnownPort(async (port) => {
+    if (busy.current || conn.conn) return;
+    busy.current = true;
+    try {
+      await connectTo(await openPort(port), true);
+    } catch (e) {
+      // The user did not ask for this, and can still connect by hand.
+      console.warn("Could not connect automatically", e);
+    } finally {
+      busy.current = false;
+    }
+  });
+
   const onConnect = useCallback(
     (t: RpcTransport) => {
-      const ac = new AbortController();
-      setConnectionAbort(ac);
-      connect(t, setConn, setConnectedDeviceName, ac.signal);
+      connectTo(t);
+      refreshKnown();
     },
-    [setConn, setConnectedDeviceName, setConnectedDeviceName]
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [connectTo]
+  );
+
+  const transports = useMemo(
+    () =>
+      known
+        ? [
+            { label: "Reconnect", connect: () => openPort(known) },
+            ...TRANSPORTS.map((t) =>
+              t.connect === pickPort ? { ...t, label: "Other USB device" } : t
+            ),
+          ]
+        : TRANSPORTS,
+    [known]
   );
 
   return (
@@ -310,7 +363,7 @@ function App() {
           <UnlockModal />
           <ConnectModal
             open={!conn.conn}
-            transports={TRANSPORTS}
+            transports={transports}
             onTransportCreated={onConnect}
           />
           <AboutModal open={showAbout} onClose={() => setShowAbout(false)} />
