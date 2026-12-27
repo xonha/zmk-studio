@@ -1,3 +1,4 @@
+// Modified from upstream ZMK Studio by the unofficial plu.nz fork.
 import {
   Button,
   Checkbox,
@@ -149,7 +150,11 @@ export const HidUsagePicker = ({
 
   return (
     <div className="flex gap-2 relative">
-      {label && <Label id="hid-usage-picker">{label}:</Label>}
+      {label && (
+        <Label id="hid-usage-picker" className="min-w-10 leading-8">
+          {label}:
+        </Label>
+      )}
       <ComboBox
         selectedKey={value ? mask_mods(value) : null}
         onSelectionChange={selectionChanged}
