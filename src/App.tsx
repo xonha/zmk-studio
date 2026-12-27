@@ -43,6 +43,8 @@ import { GitHubMenu } from "./github/GitHubMenu";
 import { GitHubDiffModal } from "./github/GitHubDiffModal";
 import { GitHubSyncStatus } from "./github/GitHubSyncStatus";
 import { loadConfig } from "./github/settings";
+import { BehaviorsView } from "./behaviorsTab/BehaviorsView";
+import { ViewTabs, type View } from "./behaviorsTab/ViewTabs";
 
 declare global {
   interface Window {
@@ -193,6 +195,13 @@ function App() {
     string | undefined
   >(undefined);
   const [doIt, undo, redo, canUndo, canRedo, reset] = useUndoRedo();
+  // Kept across the redirect of signing in.
+  const [view, setView] = useState<View>(() =>
+    sessionStorage.getItem("view") === "behaviors" ? "behaviors" : "keymap"
+  );
+  useEffect(() => sessionStorage.setItem("view", view), [view]);
+  // The behaviors are edited on GitHub, which the desktop app cannot reach.
+  const behaviorsAvailable = !window.__TAURI_INTERNALS__;
   const [showAbout, setShowAbout] = useState(false);
   const [showLicenseNotice, setShowLicenseNotice] = useState(false);
   const [connectionAbort, setConnectionAbort] = useState(new AbortController());
@@ -362,9 +371,12 @@ function App() {
         <UndoRedoContext.Provider value={doIt}>
           <UnlockModal />
           <ConnectModal
-            open={!conn.conn}
+            open={!conn.conn && view === "keymap"}
             transports={transports}
             onTransportCreated={onConnect}
+            onEditBehaviors={
+              behaviorsAvailable ? () => setView("behaviors") : undefined
+            }
           />
           <AboutModal open={showAbout} onClose={() => setShowAbout(false)} />
           <LicenseNoticeModal
@@ -387,27 +399,42 @@ function App() {
             onDismiss={github.dismiss}
           />
           <div className="bg-base-100 text-base-content h-full max-h-[100vh] w-full max-w-[100vw] inline-grid grid-cols-[auto] grid-rows-[auto_1fr_auto] overflow-hidden">
-            <AppHeader
-              connectedDeviceLabel={connectedDeviceName}
-              canUndo={canUndo}
-              canRedo={canRedo}
-              onUndo={undo}
-              onRedo={redo}
-              onSave={save}
-              onDiscard={discard}
-              onDisconnect={disconnect}
-              onResetSettings={resetSettings}
-              extraActions={
-                // Signing in needs the web server, which the desktop app lacks.
-                !window.__TAURI_INTERNALS__ && (
-                  <GitHubMenu
-                    onBuildFirmware={github.buildFirmware}
-                    onSyncNow={syncNow}
-                  />
-                )
+            <div>
+              <AppHeader
+                connectedDeviceLabel={connectedDeviceName}
+                canUndo={canUndo}
+                canRedo={canRedo}
+                onUndo={undo}
+                onRedo={redo}
+                onSave={save}
+                onDiscard={discard}
+                onDisconnect={disconnect}
+                onResetSettings={resetSettings}
+                extraActions={
+                  // Signing in needs the web server, which the desktop app lacks.
+                  !window.__TAURI_INTERNALS__ && (
+                    <GitHubMenu
+                      onBuildFirmware={github.buildFirmware}
+                      onSyncNow={syncNow}
+                    />
+                  )
+                }
+              />
+              {behaviorsAvailable && (
+                <ViewTabs view={view} onChange={setView} />
+              )}
+            </div>
+            {/* Stays mounted, to keep its state while on another tab. */}
+            <div
+              className={
+                view === "keymap" ? "grid min-h-0 min-w-0" : "hidden"
               }
-            />
-            <Keyboard />
+            >
+              <Keyboard />
+            </div>
+            {behaviorsAvailable && (
+              <BehaviorsView active={view === "behaviors"} />
+            )}
             <AppFooter
               onShowAbout={() => setShowAbout(true)}
               onShowLicenseNotice={() => setShowLicenseNotice(true)}

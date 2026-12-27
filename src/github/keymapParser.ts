@@ -12,6 +12,8 @@ export interface Token {
 export interface Statement {
   /** Source offset where the statement begins. */
   start: number;
+  /** Source offset just past the statement, its `;` included. */
+  end: number;
   /** Words before `=`, `{` or `;`. */
   head: Token[];
 }
@@ -29,6 +31,8 @@ export interface Node extends Statement {
   isOverride: boolean;
   properties: Property[];
   children: Node[];
+  /** Source offset of the closing `}`. */
+  close: number;
   /** Statements that are neither a node nor a property, e.g. macro calls. */
   others: Statement[];
 }
@@ -42,7 +46,7 @@ export interface ParsedKeymap {
 const PUNCTUATION = new Set(["{", "}", ";", "=", ",", "<", ">", "[", "]"]);
 
 /** Blanks comments, keeping offsets and line breaks. */
-function stripComments(source: string): string {
+export function stripComments(source: string): string {
   return source.replace(
     /"(?:\\.|[^"\\\n])*"|\/\/[^\n]*|\/\*[\s\S]*?(?:\*\/|$)/g,
     (match) => (match[0] === '"' ? match : match.replace(/[^\r\n]/g, " ")),
@@ -110,6 +114,8 @@ function emptyNode(name: string, start: number, head: Token[]): Node {
   return {
     name,
     start,
+    end: start,
+    close: start,
     head,
     isOverride: false,
     properties: [],
@@ -122,7 +128,13 @@ export function parseKeymap(source: string): ParsedKeymap {
   const { text, defines } = preprocess(stripComments(source));
   const tokens = tokenize(text);
   const root = emptyNode("", 0, []);
+  root.end = root.close = source.length;
   const stack = [root];
+  const statement = (words: Token[], end = words[words.length - 1].end) => ({
+    start: words[0].start,
+    end,
+    head: words,
+  });
   let head: Token[] = [];
 
   const unreadable = (what: string) =>
@@ -146,10 +158,12 @@ export function parseKeymap(source: string): ParsedKeymap {
       head = [];
     } else if (token.text === "}") {
       if (stack.length === 1) throw unreadable("an unmatched }");
-      if (head.length) parent.others.push({ start: head[0].start, head });
+      if (head.length) parent.others.push(statement(head));
       stack.pop();
       head = [];
-      if (tokens[i + 1]?.text === ";") i++;
+      parent.close = token.start;
+      parent.end = token.end;
+      if (tokens[i + 1]?.text === ";") parent.end = tokens[++i].end;
     } else if (token.text === "=") {
       const name = head.map((t) => t.text).join("");
       const value: Token[] = [];
@@ -167,7 +181,11 @@ export function parseKeymap(source: string): ParsedKeymap {
       if (i === tokens.length || !head.length) {
         throw unreadable(`property "${name}" is incomplete`);
       }
-      parent.properties.push({ name, value, head, start: head[0].start });
+      parent.properties.push({
+        name,
+        value,
+        ...statement(head, tokens[i].end),
+      });
       head = [];
     } else if (token.text === ";") {
       if (head.length) {
@@ -178,13 +196,13 @@ export function parseKeymap(source: string): ParsedKeymap {
           ]);
         }
         // `/dts-v1/;`, boolean properties and macro calls
-        parent.others.push({ start: head[0].start, head });
+        parent.others.push(statement(head, token.end));
         head = [];
       }
     } else {
       // A macro call may stand on its own, without a `;`.
       if (head.length === 1 && /^\w+\([\s\S]*\)$/.test(head[0].text)) {
-        parent.others.push({ start: head[0].start, head });
+        parent.others.push(statement(head));
         head = [];
       }
       head.push(token);
@@ -192,7 +210,7 @@ export function parseKeymap(source: string): ParsedKeymap {
   }
 
   if (stack.length !== 1) throw unreadable("a node is not closed");
-  if (head.length) root.others.push({ start: head[0].start, head });
+  if (head.length) root.others.push(statement(head));
   return { root, defines };
 }
 

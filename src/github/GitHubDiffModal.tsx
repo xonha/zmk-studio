@@ -9,6 +9,9 @@ import type { Proposal } from "./sync";
 export interface GitHubDiffModalProps {
   proposal?: Proposal;
   target: string;
+  title?: string;
+  /** What committing means, under the diff. */
+  note?: string;
   onConfirm: (proposal: Proposal) => void;
   onCancel: () => void;
 }
@@ -26,6 +29,8 @@ const marks = { same: " ", gap: " ", add: "+", remove: "-" };
 export const GitHubDiffModal = ({
   proposal,
   target,
+  title = "Review the first commit",
+  note = "Later saves to this file commit without asking.",
   onConfirm,
   onCancel,
 }: GitHubDiffModalProps) => {
@@ -42,7 +47,7 @@ export const GitHubDiffModal = ({
       onClose={() => proposal && onCancel()}
       className="w-[70rem] max-w-[90vw]"
     >
-      <h2 className="mb-2 text-lg">Review the first commit</h2>
+      <h2 className="mb-2 text-lg">{title}</h2>
       <p>
         {target}
         <br />
@@ -57,7 +62,7 @@ export const GitHubDiffModal = ({
           ))}
         </div>
       </pre>
-      <p>Later saves to this file commit without asking.</p>
+      <p>{note}</p>
       <div className="flex justify-end gap-3 mt-2">
         <Button className={button} onPress={onCancel}>
           Cancel

@@ -25,6 +25,8 @@ export interface ConnectModalProps {
   open?: boolean;
   transports: TransportFactory[];
   onTransportCreated: (t: RpcTransport) => void;
+  /** Offered when the GitHub features are available. */
+  onEditBehaviors?: () => void;
 }
 
 function deviceList(
@@ -278,6 +280,7 @@ export const ConnectModal = ({
   open,
   transports,
   onTransportCreated,
+  onEditBehaviors,
 }: ConnectModalProps) => {
   const dialog = useModalRef(open || false, false, false);
 
@@ -289,6 +292,11 @@ export const ConnectModal = ({
       {haveTransports
         ? connectOptions(transports, onTransportCreated, open)
         : noTransportsOptionsPrompt()}
+      {onEditBehaviors && (
+        <button type="button" className="underline" onClick={onEditBehaviors}>
+          Edit behaviors without a keyboard
+        </button>
+      )}
       <ForkNotice />
     </GenericModal>
   );
