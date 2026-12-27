@@ -113,6 +113,7 @@ export const isPredefinedHoldTap = (ref: string): ref is PredefinedHoldTap =>
 export interface CustomBehavior {
   name: string;
   label?: string;
+  displayName?: string;
   compatible: string;
   /** Where the file refers to it, comments aside. */
   uses: string[];
@@ -341,6 +342,7 @@ export function readBehaviors(source: string): BehaviorFile {
     const found: CustomBehavior = {
       name: node.name,
       label: node.label,
+      displayName: displayName(node),
       compatible: compatibleOf(node),
       uses: node.label
         ? references(source, node.label).map((at) =>

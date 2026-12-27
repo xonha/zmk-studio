@@ -51,27 +51,42 @@ export function useBehaviorDraft(
   const [committed, setCommitted] = useState<Committed>();
   // Only the answer to the latest read counts.
   const request = useRef(0);
+  /** The `load` whose read is under way. */
+  const reading = useRef<() => Promise<void>>();
 
   const { ops } = draft;
   const foreign = ops.length > 0 && draft.target !== target;
 
-  const load = useCallback(async () => {
-    const id = ++request.current;
-    setBusy("Reading the keymap from GitHub...");
-    setError(undefined);
-    try {
-      const file = await createGitHubClient(config, tokens).getFile();
-      if (id !== request.current) return;
-      setBase({ text: file.text, target: targetOf(config) });
-    } catch (e) {
-      if (id !== request.current) return;
-      setError(problemsOfError(e));
-    }
-    setBusy(undefined);
-  }, [config]);
+  const load = useCallback(
+    async function read() {
+      reading.current = read;
+      const id = ++request.current;
+      setBusy("Reading the keymap from GitHub...");
+      setError(undefined);
+      try {
+        const file = await createGitHubClient(config, tokens).getFile();
+        if (id !== request.current) return;
+        setBase({ text: file.text, target: targetOf(config) });
+      } catch (e) {
+        if (id !== request.current) return;
+        setError(problemsOfError(e));
+      }
+      reading.current = undefined;
+      setBusy(undefined);
+    },
+    [config],
+  );
 
+  // Read as soon as possible, for the names the key editor shows, and again on
+  // each visit of the tab.
+  const seen = useRef<{ active: boolean; load?: typeof load }>({
+    active: false,
+  });
   useEffect(() => {
-    if (active && ready) load();
+    const before = seen.current;
+    seen.current = { active, load: ready ? load : undefined };
+    if (!ready || reading.current === load) return;
+    if (before.load !== load || (active && !before.active)) load();
   }, [active, ready, load]);
 
   useEffect(() => {
@@ -169,6 +184,9 @@ export function useBehaviorDraft(
       }
       setDraft({ ops: [], target });
       if (outcome.status === "committed") {
+        // A read begun before the commit must not bring the old file back.
+        request.current++;
+        reading.current = undefined;
         setBase({ text: outcome.text, target });
         setCommitted({
           url: outcome.url,
@@ -182,7 +200,22 @@ export function useBehaviorDraft(
     });
   };
 
+  /** Node name to display-name in the committed file, never the draft. */
+  const displayNames = useMemo(() => {
+    const names = new Map<string, string>();
+    if (!ready || !base || base.target !== target) return names;
+    try {
+      for (const b of readBehaviors(base.text).custom) {
+        if (b.displayName) names.set(b.name, b.displayName);
+      }
+    } catch {
+      // Unreadable: the keyboard's names are shown.
+    }
+    return names;
+  }, [ready, base, target]);
+
   return {
+    displayNames,
     target,
     draftTarget: draft.target,
     foreign,

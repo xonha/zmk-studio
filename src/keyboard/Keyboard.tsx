@@ -27,6 +27,7 @@ import { useConnectedDeviceData } from "../rpc/useConnectedDeviceData";
 import { ConnectionContext } from "../rpc/ConnectionContext";
 import { UndoRedoContext } from "../undoRedo";
 import { KeyEditorModal } from "./KeyEditorModal";
+import { withDisplayNames } from "./displayNames";
 import { produce } from "immer";
 import { LockStateContext } from "../rpc/LockStateContext";
 import { LockState } from "@zmkfirmware/zmk-studio-ts-client/core";
@@ -159,7 +160,12 @@ function useLayouts(): [
   ];
 }
 
-export default function Keyboard() {
+export default function Keyboard({
+  displayNames,
+}: {
+  /** Display-names of the keymap file by node name. */
+  displayNames: ReadonlyMap<string, string>;
+}) {
   const [
     layouts,
     _setLayouts,
@@ -184,6 +190,11 @@ export default function Keyboard() {
     number | undefined
   >(undefined);
   const behaviors = useBehaviors();
+  // Only for showing: the keyboard is read and saved by its own names.
+  const shownBehaviors = useMemo(
+    () => withDisplayNames(behaviors, displayNames),
+    [behaviors, displayNames]
+  );
 
   const conn = useContext(ConnectionContext);
   const lockState = useContext(LockStateContext);
@@ -548,7 +559,7 @@ export default function Keyboard() {
           <KeymapComp
             keymap={keymap}
             layout={layouts[selectedPhysicalLayoutIndex]}
-            behaviors={behaviors}
+            behaviors={shownBehaviors}
             scale={keymapScale}
             selectedLayerIndex={selectedLayerIndex}
             selectedKeyPosition={selectedKeyPosition}
@@ -576,7 +587,7 @@ export default function Keyboard() {
       {keymap && layouts && selectedBinding && (
         <KeyEditorModal
           binding={selectedBinding}
-          behaviors={behaviors}
+          behaviors={shownBehaviors}
           layers={keymap.layers}
           layout={layouts[selectedPhysicalLayoutIndex]}
           keyPosition={selectedKeyPosition!}

@@ -173,6 +173,7 @@ function behaviorRegistry(root: Node): Map<string, BehaviorDef> {
         stringValue(node, "label") ??
         base?.displayName ??
         node.name,
+      nodeName: node.isOverride ? base?.nodeName : node.name,
     });
   };
 
@@ -198,6 +199,7 @@ function behaviorRegistry(root: Node): Map<string, BehaviorDef> {
         cells,
         kinds: Array<ParamKind>(cells).fill("value"),
         displayName: displayName ?? name,
+        nodeName: name,
       });
     }
   }
@@ -504,6 +506,10 @@ function compare(source: string, keyboard: KeyboardState) {
     const list = byName.get(behavior.displayName) ?? [];
     byName.set(behavior.displayName, [...list, behavior]);
   }
+  // A display-name wins; without one, the firmware may predate it.
+  const called = (name: string) =>
+    byName.get(name) ??
+    [...behaviors.values()].filter((b) => b.nodeName === name);
   const write = createWriter(fileSpellings(layers), pointing);
 
   const edits: Edit[] = [];
@@ -532,7 +538,7 @@ function compare(source: string, keyboard: KeyboardState) {
         );
         return;
       }
-      const matches = byName.get(name) ?? [];
+      const matches = called(name);
       if (matches.length !== 1) {
         problems.push(
           matches.length

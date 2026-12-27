@@ -91,6 +91,19 @@ describe("readBehaviors", () => {
     expect(file().keyCount).toBe(42);
   });
 
+  it("reads a display-name, also of what it cannot edit", () => {
+    const source = corne
+      .replace(
+        "lsft: left_shift_positional {",
+        'lsft: left_shift_positional {\n            display-name = "Left Shift";',
+      )
+      .replace('"zmk,behavior-hold-tap"', '"zmk,behavior-tap-dance"');
+    expect(file(source).custom.map((c) => c.displayName)).toEqual([
+      "Left Shift",
+      undefined,
+    ]);
+  });
+
   it("lists the reconfigurations", () => {
     expect(file().reconfigurations.map((r) => [r.ref, r.values])).toEqual([
       ["lt", { tappingTermMs: 150, flags: [] }],

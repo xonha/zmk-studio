@@ -471,3 +471,55 @@ describe("syncKeymap with the Corne physical layouts", () => {
     expect(message).not.toContain("physical layout");
   });
 });
+
+describe("display-name ahead of the firmware", () => {
+  const source = corne
+    .replace(
+      "lsft: left_shift_positional {",
+      'lsft: left_shift_positional {\n            display-name = "Left Shift Positional";',
+    )
+    .replace(
+      "rsft: right_shift_positional {",
+      'rsft: right_shift_positional {\n            display-name = "Right Shift Positional";',
+    );
+
+  it("matches the node name the old firmware reports", () => {
+    expect(syncKeymap(source, fixtureState()).changed).toBe(false);
+    const away = changed((s) => {
+      s.layers[0].bindings[25] = {
+        behaviorId: id("kp"),
+        param1: code("Z"),
+        param2: 0,
+      };
+    }, source);
+    expect(away.text).not.toContain("&lsft LEFT_SHIFT Z");
+    const back = syncKeymap(away.text, fixtureState());
+    expect(back.text).toContain("&lsft LEFT_SHIFT Z");
+  });
+
+  it("prefers a display-name over another behavior's node name", () => {
+    const state = fixtureState();
+    const taken = source.replace(
+      '"Right Shift Positional"',
+      '"left_shift_positional"',
+    );
+    state.layers[0].bindings[1] = {
+      behaviorId: id("lsft"),
+      param1: code("LEFT_SHIFT"),
+      param2: code("Q"),
+    };
+    expect(syncKeymap(taken, state).text).toContain("&rsft LEFT_SHIFT Q");
+  });
+
+  it("still refuses a name nothing has, and two behaviors with one", () => {
+    const state = fixtureState();
+    state.behaviors = { ...state.behaviors, [id("lsft")]: "gone" };
+    expect(() => syncKeymap(source, state)).toThrow(ConversionError);
+    const twice = source.replace(
+      '"Right Shift Positional"',
+      '"Left Shift Positional"',
+    );
+    state.behaviors[id("lsft")] = "Left Shift Positional";
+    expect(() => syncKeymap(twice, state)).toThrow(ConversionError);
+  });
+});

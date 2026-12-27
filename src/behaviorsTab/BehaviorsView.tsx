@@ -117,12 +117,20 @@ const summary = (v: HoldTapSettings) =>
 const Icon = { className: "size-4", "aria-hidden": true } as const;
 
 /** Edits the behaviors of the keymap file on GitHub. Stays mounted. */
-export const BehaviorsView = ({ active }: { active: boolean }) => {
+export const BehaviorsView = ({
+  active,
+  onDisplayNames,
+}: {
+  active: boolean;
+  onDisplayNames: (names: ReadonlyMap<string, string>) => void;
+}) => {
   const config = useGitHubConfig();
   const session = useSession();
   const signedIn = session.status === "signed-in";
   const ready = signedIn && !configProblem(config);
   const draft = useBehaviorDraft(config, active, ready);
+  const { displayNames } = draft;
+  useEffect(() => onDisplayNames(displayNames), [displayNames, onDisplayNames]);
   const [form, setForm] = useState<HoldTapForm>();
   const [refused, setRefused] = useState<string[]>();
   const [showSettings, setShowSettings] = useState(false);
@@ -381,7 +389,9 @@ export const BehaviorsView = ({ active }: { active: boolean }) => {
                     <Row
                       key={b.name}
                       name={ref}
-                      detail={b.name}
+                      detail={
+                        b.displayName ? `${b.displayName} · ${b.name}` : b.name
+                      }
                       compatible={b.compatible}
                       note={
                         <>

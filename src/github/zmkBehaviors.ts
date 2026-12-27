@@ -20,6 +20,11 @@ export interface BehaviorDef {
   ref: string;
   /** The name the firmware reports over the Studio protocol. */
   displayName: string;
+  /**
+   * The name of a node of the file, which is what firmware built before the
+   * node had a display-name reports.
+   */
+  nodeName?: string;
   /** `#binding-cells` */
   cells: number;
   kinds: ParamKind[];

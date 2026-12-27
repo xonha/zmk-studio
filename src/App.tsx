@@ -195,6 +195,9 @@ function App() {
     string | undefined
   >(undefined);
   const [doIt, undo, redo, canUndo, canRedo, reset] = useUndoRedo();
+  const [displayNames, setDisplayNames] = useState<
+    ReadonlyMap<string, string>
+  >(new Map());
   // Kept across the redirect of signing in.
   const [view, setView] = useState<View>(() =>
     sessionStorage.getItem("view") === "behaviors" ? "behaviors" : "keymap"
@@ -430,10 +433,13 @@ function App() {
                 view === "keymap" ? "grid min-h-0 min-w-0" : "hidden"
               }
             >
-              <Keyboard />
+              <Keyboard displayNames={displayNames} />
             </div>
             {behaviorsAvailable && (
-              <BehaviorsView active={view === "behaviors"} />
+              <BehaviorsView
+                active={view === "behaviors"}
+                onDisplayNames={setDisplayNames}
+              />
             )}
             <AppFooter
               onShowAbout={() => setShowAbout(true)}
