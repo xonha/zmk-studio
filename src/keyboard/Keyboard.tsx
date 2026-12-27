@@ -1,3 +1,4 @@
+// Modified from upstream ZMK Studio by the unofficial plu.nz fork.
 import React, {
   SetStateAction,
   useCallback,
@@ -25,7 +26,7 @@ import { Keymap as KeymapComp } from "./Keymap";
 import { useConnectedDeviceData } from "../rpc/useConnectedDeviceData";
 import { ConnectionContext } from "../rpc/ConnectionContext";
 import { UndoRedoContext } from "../undoRedo";
-import { BehaviorBindingPicker } from "../behaviors/BehaviorBindingPicker";
+import { KeyEditorModal } from "./KeyEditorModal";
 import { produce } from "immer";
 import { LockStateContext } from "../rpc/LockStateContext";
 import { LockState } from "@zmkfirmware/zmk-studio-ts-client/core";
@@ -185,12 +186,25 @@ export default function Keyboard() {
   const behaviors = useBehaviors();
 
   const conn = useContext(ConnectionContext);
+  const lockState = useContext(LockStateContext);
   const undoRedo = useContext(UndoRedoContext);
 
   useEffect(() => {
     setSelectedLayerIndex(0);
     setSelectedKeyPosition(undefined);
   }, [conn]);
+
+  // The key editor only applies to what it was opened on.
+  const selectedLayerId = keymap?.layers[selectedLayerIndex]?.id;
+  useEffect(() => {
+    setSelectedKeyPosition(undefined);
+  }, [
+    conn,
+    lockState,
+    selectedPhysicalLayoutIndex,
+    selectedLayerIndex,
+    selectedLayerId,
+  ]);
 
   useEffect(() => {
     async function performSetRequest() {
@@ -501,8 +515,8 @@ export default function Keyboard() {
   }, [keymap, selectedLayerIndex]);
 
   return (
-    <div className="grid grid-cols-[auto_1fr] grid-rows-[1fr_minmax(10em,auto)] bg-base-300 max-w-full min-w-0 min-h-0">
-      <div className="p-2 flex flex-col gap-2 bg-base-200 row-span-2">
+    <div className="grid grid-cols-[auto_1fr] grid-rows-[minmax(0,1fr)] bg-base-300 max-w-full min-w-0 min-h-0">
+      <div className="p-2 flex flex-col gap-2 bg-base-200">
         {layouts && (
           <div className="col-start-3 row-start-1 row-end-2">
             <PhysicalLayoutPicker
@@ -559,18 +573,16 @@ export default function Keyboard() {
           </select>
         </div>
       )}
-      {keymap && selectedBinding && (
-        <div className="p-2 col-start-2 row-start-2 bg-base-200">
-          <BehaviorBindingPicker
-            binding={selectedBinding}
-            behaviors={Object.values(behaviors)}
-            layers={keymap.layers.map(({ id, name }, li) => ({
-              id,
-              name: name || li.toLocaleString(),
-            }))}
-            onBindingChanged={doUpdateBinding}
-          />
-        </div>
+      {keymap && layouts && selectedBinding && (
+        <KeyEditorModal
+          binding={selectedBinding}
+          behaviors={behaviors}
+          layers={keymap.layers}
+          layout={layouts[selectedPhysicalLayoutIndex]}
+          keyPosition={selectedKeyPosition!}
+          onApply={doUpdateBinding}
+          onClose={() => setSelectedKeyPosition(undefined)}
+        />
       )}
     </div>
   );

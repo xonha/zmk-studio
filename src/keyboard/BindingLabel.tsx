@@ -56,7 +56,7 @@ export function describeBinding(
               <HidUsageLabel hid_usage={binding.param2} />
             )}
           </span>
-          <span className="absolute bottom-1 inset-x-0.5 text-[0.5rem] leading-tight truncate opacity-80">
+          <span className="absolute bottom-1 inset-x-0.5 text-[0.5rem] leading-tight text-center truncate opacity-80">
             {hold}
           </span>
         </span>

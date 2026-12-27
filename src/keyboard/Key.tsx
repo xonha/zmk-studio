@@ -1,3 +1,4 @@
+// Modified from upstream ZMK Studio by the unofficial plu.nz fork.
 import { PropsWithChildren } from "react";
 import BehaviorShortNames from "./behavior-short-names.json";
 
@@ -8,6 +9,8 @@ interface KeyProps {
   oneU: number;
   header?: string;
   onClick?: () => void;
+  /** Draws the key alone, as a picture rather than a button. */
+  preview?: boolean;
 }
 
 interface BehaviorShortName {
@@ -42,13 +45,15 @@ export const Key = ({
   header,
   onClick,
   children,
+  preview = false,
 }: PropsWithChildren<KeyProps>) => {
   const pixelWidth = width * oneU - 2;
   const pixelHeight = height * oneU - 2;
+  const Element = preview ? "div" : "button";
 
   return (
-    <button
-      className={`group rounded relative flex justify-center items-center cursor-pointer transition-all hover:shadow-xl hover:ring-1 hover:ring-gray-300 hover:scale-125 ${selected ? "bg-primary text-primary-content" : "bg-base-100 text-base-content"
+    <Element
+      className={`group rounded relative flex justify-center items-center cursor-pointer transition-all hover:shadow-xl hover:ring-1 hover:ring-gray-300 hover:scale-125 ${selected ? "bg-primary text-primary-content" : preview ? "bg-base-300 text-base-content border border-[color:color-mix(in_srgb,currentColor_20%,transparent)]" : "bg-base-100 text-base-content"
         }`}
       style={{
         width: `${pixelWidth}px`,
@@ -58,6 +63,6 @@ export const Key = ({
     >
       <div className={`absolute text-xs ${selected ? "text-primary-content" : "z1text-base-content"} opacity-80 top-1 text-nowrap left-1/2 font-light -translate-x-1/2 text-center`}>{shortenHeader(header)}</div>
       {children}
-    </button>
+    </Element>
   );
 };
