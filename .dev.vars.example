@@ -1,0 +1,4 @@
+# Copy to .dev.vars (git-ignored) for `npx wrangler dev`.
+APP_ORIGIN=http://localhost:5180
+# The client secret of your GitHub App. Never commit it.
+GITHUB_CLIENT_SECRET=

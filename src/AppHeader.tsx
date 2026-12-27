@@ -8,7 +8,7 @@ import {
 } from "react-aria-components";
 import { useConnectedDeviceData } from "./rpc/useConnectedDeviceData";
 import { useSub } from "./usePubSub";
-import { useContext, useEffect, useState } from "react";
+import React, { useContext, useEffect, useState } from "react";
 import { useModalRef } from "./misc/useModalRef";
 import { LockStateContext } from "./rpc/LockStateContext";
 import { LockState } from "@zmkfirmware/zmk-studio-ts-client/core";
@@ -27,6 +27,7 @@ export interface AppHeaderProps {
   onDisconnect?: () => void | Promise<void>;
   canUndo?: boolean;
   canRedo?: boolean;
+  extraActions?: React.ReactNode;
 }
 
 export const AppHeader = ({
@@ -39,6 +40,7 @@ export const AppHeader = ({
   onDiscard,
   onDisconnect,
   onResetSettings,
+  extraActions,
 }: AppHeaderProps) => {
   const [showSettingsReset, setShowSettingsReset] = useState(false);
 
@@ -125,6 +127,7 @@ export const AppHeader = ({
         </Popover>
       </MenuTrigger>
       <div className="flex justify-end gap-1 px-2">
+        {extraActions}
         {onUndo && (
           <Tooltip label="Undo">
             <Button

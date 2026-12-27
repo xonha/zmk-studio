@@ -1,3 +1,4 @@
+// Modified from upstream ZMK Studio by the unofficial plu.nz fork.
 import { AppHeader } from "./AppHeader";
 
 import { create_rpc_connection } from "@zmkfirmware/zmk-studio-ts-client";
@@ -29,6 +30,12 @@ import { valueAfter } from "./misc/async";
 import { AppFooter } from "./AppFooter";
 import { AboutModal } from "./AboutModal";
 import { LicenseNoticeModal } from "./misc/LicenseNoticeModal";
+import { useGitHubSync } from "./github/useGitHubSync";
+import { readKeyboard } from "./github/readKeyboard";
+import { GitHubMenu } from "./github/GitHubMenu";
+import { GitHubDiffModal } from "./github/GitHubDiffModal";
+import { GitHubSyncStatus } from "./github/GitHubSyncStatus";
+import { loadConfig } from "./github/settings";
 
 declare global {
   interface Window {
@@ -202,6 +209,17 @@ function App() {
     updateLockState();
   }, [conn, setLockState]);
 
+  const github = useGitHubSync();
+  const { sync } = github;
+  const githubConfig = loadConfig();
+
+  const syncNow = useCallback(() => {
+    const rpc = conn.conn;
+    if (rpc) {
+      sync(() => readKeyboard(rpc));
+    }
+  }, [conn, sync]);
+
   const save = useCallback(() => {
     async function doSave() {
       if (!conn.conn) {
@@ -211,11 +229,16 @@ function App() {
       let resp = await call_rpc(conn.conn, { keymap: { saveChanges: true } });
       if (!resp.keymap?.saveChanges || resp.keymap?.saveChanges.err) {
         console.error("Failed to save changes", resp.keymap?.saveChanges);
+        return;
+      }
+
+      if (resp.keymap.saveChanges.ok) {
+        syncNow();
       }
     }
 
     doSave();
-  }, [conn]);
+  }, [conn, syncNow]);
 
   const discard = useCallback(() => {
     async function doDiscard() {
@@ -295,6 +318,21 @@ function App() {
             open={showLicenseNotice}
             onClose={() => setShowLicenseNotice(false)}
           />
+          <GitHubDiffModal
+            proposal={
+              github.status.state === "confirm"
+                ? github.status.proposal
+                : undefined
+            }
+            target={`${githubConfig.repo} / ${githubConfig.branch} / ${githubConfig.path}`}
+            onConfirm={github.confirm}
+            onCancel={github.cancel}
+          />
+          <GitHubSyncStatus
+            status={github.status}
+            onReview={github.review}
+            onDismiss={github.dismiss}
+          />
           <div className="bg-base-100 text-base-content h-full max-h-[100vh] w-full max-w-[100vw] inline-grid grid-cols-[auto] grid-rows-[auto_1fr_auto] overflow-hidden">
             <AppHeader
               connectedDeviceLabel={connectedDeviceName}
@@ -306,6 +344,15 @@ function App() {
               onDiscard={discard}
               onDisconnect={disconnect}
               onResetSettings={resetSettings}
+              extraActions={
+                // Signing in needs the web server, which the desktop app lacks.
+                !window.__TAURI_INTERNALS__ && (
+                  <GitHubMenu
+                    onBuildFirmware={github.buildFirmware}
+                    onSyncNow={syncNow}
+                  />
+                )
+              }
             />
             <Keyboard />
             <AppFooter

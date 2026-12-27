@@ -28,3 +28,4 @@ src/data
 
 # Added by the unofficial plu.nz fork
 .wrangler
+.dev.vars

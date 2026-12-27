@@ -2,6 +2,13 @@
   "name": "plunz-zmk",
   "account_id": "d9843893c0daa49287456b9efb2cd021",
   "compatibility_date": "2026-11-20",
-  "assets": { "directory": "./dist" },
+  "main": "worker/index.ts",
+  // Only the sign-in runs code; everything else is served as static files.
+  "assets": { "directory": "./dist", "run_worker_first": ["/auth/*"] },
+  // The client secret is set with `wrangler secret put GITHUB_CLIENT_SECRET`.
+  "vars": {
+    "GITHUB_CLIENT_ID": "Iv23liCN80Rj7vtwBfFt",
+    "APP_ORIGIN": "https://zmk.plu.nz",
+  },
   "routes": [{ "pattern": "zmk.plu.nz", "custom_domain": true }],
 }
